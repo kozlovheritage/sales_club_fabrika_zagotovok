@@ -63,6 +63,17 @@
     .pricing-grid{align-items:start}
     .pricing-monthly{margin-top:12px;color:var(--text-mid);font-size:1rem;font-weight:600;line-height:1.5}
     .btn.sales-closed,.btn.sales-closed:hover{background:#ded4d2;color:#665d58;border-color:#ded4d2;box-shadow:none;transform:none;cursor:not-allowed;opacity:1}
+    .sale-window{max-width:540px;margin:0 0 26px;padding:18px 20px;border:1px solid var(--pink-light);border-radius:var(--r-sm);background:var(--warm-white);box-shadow:var(--shadow)}
+    .sale-window-label{display:block;margin-bottom:5px;color:var(--pink);font-size:.74rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+    .sale-window-title{display:block;color:var(--text);font-size:1.08rem}
+    .sale-window-dates,.sale-window-note{margin:8px 0 0;color:var(--text-light);font-size:.82rem}
+    .sale-window-countdown{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 0}
+    .sale-window-countdown[hidden]{display:none}
+    .sale-window-unit{text-align:center}
+    .sale-window-unit b{display:block;padding:8px 5px;border-radius:10px;background:#fff0f4;color:var(--pink-dark);font-size:1.45rem;line-height:1.2;font-variant-numeric:tabular-nums}
+    .sale-window-unit span{display:block;margin-top:4px;color:var(--text-mid);font-size:.68rem}
+    .checkout-button:disabled,.checkout-button:disabled:hover{background:#ded4d2;color:#665d58;border-color:#ded4d2;box-shadow:none;transform:none;cursor:not-allowed;opacity:1}
+    @media(max-width:500px){.sale-window{padding:16px}.sale-window-countdown{gap:6px}.sale-window-unit b{font-size:1.25rem}}
   </style>
 </head>
 <body>
@@ -78,7 +89,7 @@
           <li><a href="#pricing">Тарифы</a></li>
           <li><a href="#reviews">Отзывы</a></li>
           <li><a href="#faq">FAQ</a></li>
-          <li><button type="button" class="btn sales-closed" disabled>Продажи закрыты</button></li>
+          <li><a href="#pricing" class="btn">Выбрать тариф</a></li>
         </ul>
       </nav>
       <button class="mobile-btn" id="mbtn" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="nav">☰</button>
@@ -91,6 +102,18 @@
       <div class="container">
         <div class="hero-inner">
         <div class="hero-content">
+          <aside class="sale-window reveal" id="salesWindow" data-opens-at="2026-12-10T12:00:00+03:00" data-closes-at="2026-12-12T21:00:00+03:00" aria-labelledby="salesWindowHeading">
+            <span class="sale-window-label">Всего два дня продаж</span>
+            <strong class="sale-window-title" id="salesWindowHeading">До открытия продаж</strong>
+            <p class="sale-window-dates"><time datetime="2026-12-10T12:00:00+03:00">10 декабря, 12:00</time> — <time datetime="2026-12-12T21:00:00+03:00">12 декабря, 21:00</time> МСК</p>
+            <div class="sale-window-countdown" id="salesWindowCountdown" role="timer" aria-live="off" aria-label="Осталось времени">
+              <div class="sale-window-unit"><b data-sale-count="days">00</b><span>дней</span></div>
+              <div class="sale-window-unit"><b data-sale-count="hours">00</b><span>часов</span></div>
+              <div class="sale-window-unit"><b data-sale-count="minutes">00</b><span>минут</span></div>
+              <div class="sale-window-unit"><b data-sale-count="seconds">00</b><span>секунд</span></div>
+            </div>
+            <p class="sale-window-note" id="salesWindowNote">Оплата станет доступна 10 декабря в 12:00 по Москве.</p>
+          </aside>
           <div class="hero-eyebrow reveal">Кулинарный клуб Веры Малыгиной</div>
           <h1 class="hero-title reveal reveal-delay-1">Клуб <span>Фабрика заготовок</span></h1>
           <p class="hero-sub reveal reveal-delay-1">Целая СИСТЕМА по упрощению и оптимизации быта, которая помогает:</p>
@@ -102,7 +125,7 @@
           </ul>
            <div class="hero-highlight reveal reveal-delay-2">Вас ждёт более <span>550 рецептов</span>! Доступ навсегда.</div>
           <div class="hero-actions reveal reveal-delay-3">
-            <button type="button" class="btn sales-closed" disabled>Продажи закрыты</button>
+             <a href="#pricing" class="btn">Выбрать тариф</a>
             <a href="#benefits" class="btn btn-ghost">Подробнее</a>
           </div>
         </div>
@@ -140,7 +163,7 @@
            <article class="journey-card reveal reveal-delay-3"><div class="journey-top"><span class="journey-num">03</span><h3>Ваши свободные ~10 часов в неделю!</h3></div><p>С лёгкостью собирайте завтраки и перекусы, обеды и ужины из заготовок. В клубе есть рецепты заготовок и блюд «к столу» для каждого тарифа.</p><ul><li>Базовый тариф: до 120 рецептов заготовок и до 250 рецептов приготовления к столу</li><li>Расширенный тариф: 180+ рецептов заготовок и 450+ рецептов приготовления к столу</li></ul></article>
           <article class="journey-card reveal reveal-delay-4"><div class="journey-top"><span class="journey-num">04</span><h3>Улучшенный рацион</h3></div><p>Материалы созданы совместно с нутрициологом и гематологом: о здоровом питании, дефицитах и их восполнении.</p><div class="journey-kicker">Отдельный блок</div><ul><li>«Питание для здоровья» с рекомендациями специалистов</li><li>Практичный подход к сбалансированному рациону</li></ul></article>
         </div>
-        <div class="center-cta reveal"><button type="button" class="btn sales-closed" disabled>Продажи закрыты</button></div>
+        <div class="center-cta reveal"><a href="#pricing" class="btn">Выбрать тариф</a></div>
       </div>
     </section>
 
@@ -162,7 +185,7 @@
           <details class="material-item reveal"><summary><span class="material-number">11</span><span class="material-title">Конструктор блюд</span><span class="material-plus" aria-hidden="true">+</span></summary><div class="material-content"><p>Заготавливаем одну основу — а начинка, подача и применение могут быть разными!</p><ul class="material-list"><li>ПП-пицца и 19 вариаций начинок</li><li>18 вариаций заготовок для напитков</li><li>Куриные вафли и идеи по их подаче</li></ul></div></details>
            <details class="material-item reveal"><summary><span class="material-number">12</span><span class="material-title">Заработок на заготовках</span><span class="material-plus" aria-hidden="true">+</span></summary><div class="material-content"><p>Как монетизировать хобби: от морозилки до первых продаж.</p></div></details>
         </div>
-        <div class="center-cta reveal"><button type="button" class="btn sales-closed" disabled>Продажи закрыты</button></div>
+        <div class="center-cta reveal"><a href="#pricing" class="btn">Выбрать тариф</a></div>
       </div>
     </section>
 
@@ -171,7 +194,7 @@
         <div class="section-header reveal"><h2>Тарифы</h2><p>Выберите подходящий вариант участия в клубе</p></div>
         <div class="pricing-grid">
           <article class="pricing-card popular reveal reveal-delay-1" id="expanded-tariff">
-            <div class="popular-badge">Популярный</div><div class="pricing-name">Расширенный</div><div class="pricing-price">8 490 ₽</div><div class="pricing-monthly">от 707 ₽/мес</div><span class="price-note">Оплачивайте 1 раз, пользуйтесь материалами всю жизнь!</span><div class="pricing-divider"></div>
+            <div class="popular-badge">Популярный</div><div class="pricing-name">Расширенный</div><div class="pricing-price">8 490 ₽ <span class="old">10 490 ₽</span></div><div class="pricing-monthly">от 707 ₽/мес</div><span class="price-note">Оплачивайте 1 раз, пользуйтесь материалами всю жизнь!</span><div class="pricing-divider"></div>
             <ul class="pricing-highlights"><li>180+ рецептов заготовок</li><li>450+ рецептов приготовления к столу</li><li>Формат: видео + PDF-сборники</li><li>Доступ к чату и платформе клуба</li></ul>
             <details class="pricing-details"><summary>Что входит в тариф</summary>
             <ul class="pricing-features">
@@ -188,13 +211,13 @@
               <li><strong>ДЛЯ ПРАЗДНИКА</strong>23 рецепта + 8 функциональных заготовок. Подборка посуды и декора.</li>
               <li><strong>ЗАРАБОТОК НА ЗАГОТОВКАХ</strong>Как монетизировать хобби: от морозилки до первых продаж.</li>
               <li><strong>ДОСТУП К ПЛАТФОРМЕ С МАТЕРИАЛАМИ</strong>Удобный доступ к материалам клуба.</li>
-              <li><strong>ЧАТ И ПОДДЕРЖКА КУРАТОРОВ</strong>Закрытое сообщество для вопросов, общения и обмена опытом.</li>
+              <li><strong>ЧАТ КЛУБА</strong>Закрытое сообщество для общения и обмена опытом.</li>
             </ul>
             </details>
-            <button type="button" class="btn sales-closed" disabled>Продажи закрыты</button>
+            <button type="button" class="btn checkout-button" data-tariff="premium" aria-label="Оплатить расширенный тариф" disabled>Откроются 10 декабря</button>
           </article>
           <article class="pricing-card reveal reveal-delay-2">
-            <div class="pricing-name">Базовый</div><div class="pricing-price">6 990 ₽</div><div class="pricing-monthly">от 582 ₽/мес</div><span class="price-note">Оплачивайте 1 раз, пользуйтесь материалами всю жизнь!</span><div class="pricing-divider"></div>
+            <div class="pricing-name">Базовый</div><div class="pricing-price">6 990 ₽ <span class="old">8 990 ₽</span></div><div class="pricing-monthly">от 582 ₽/мес</div><span class="price-note">Оплачивайте 1 раз, пользуйтесь материалами всю жизнь!</span><div class="pricing-divider"></div>
             <ul class="pricing-highlights"><li>До 120 рецептов заготовок</li><li>До 250 рецептов приготовления к столу</li><li>Формат: видео + PDF-сборники</li><li>Материалы в закрытом Telegram-канале</li></ul>
             <details class="pricing-details"><summary>Что входит в тариф</summary>
             <ul class="pricing-features">
@@ -214,7 +237,7 @@
               <li class="disabled"><strong>ДОСТУП К ПЛАТФОРМЕ И ЧАТУ</strong>Платформа с материалами и поддержка кураторов в чате.</li>
             </ul>
             </details>
-            <button type="button" class="btn btn-ghost sales-closed" disabled>Продажи закрыты</button>
+            <button type="button" class="btn btn-ghost checkout-button" data-tariff="basic" aria-label="Оплатить базовый тариф" disabled>Откроются 10 декабря</button>
           </article>
         </div>
           <div class="pricing-note reveal"><p>После подтверждения оплаты служба заботы клуба отправит письмо: базовому тарифу — доступ в закрытый Telegram-клуб, расширенному — ссылку на платформу, email и пароль. Вопросы — в <a href="https://t.me/zabota_veramlgn" target="_blank" rel="noopener noreferrer">службу заботы</a>.</p></div>
@@ -230,7 +253,7 @@
         <img src="https://i.ibb.co/gbMbpdnR/33.jpg" alt="Блюдо из заготовок — пример 3" class="author-img reveal reveal-delay-3" loading="lazy">
         <img src="https://i.ibb.co/zV5vQck3/44.jpg" alt="Блюдо из заготовок — пример 4" class="author-img reveal reveal-delay-4" loading="lazy">
       </div>
-      <div class="author-caption reveal"><p>Все эти рецепты ждут вас в клубе!</p><button type="button" class="btn sales-closed" disabled>Продажи закрыты</button></div>
+      <div class="author-caption reveal"><p>Все эти рецепты ждут вас в клубе!</p><a href="#pricing" class="btn">Выбрать тариф</a></div>
     </div></section>
 
     <div class="transition-band" style="--from:var(--warm-white);--to:var(--cream)"></div>
@@ -248,7 +271,7 @@
         <div class="rev-slide"><img src="https://i.ibb.co/jv8Q6nWG/9.jpg" alt="Отзыв участницы 9" loading="lazy"></div>
       </div>
       <div class="rev-nav"><button class="rev-btn" id="revPrev" type="button" aria-label="Предыдущие отзывы">&#8249;</button><div class="rev-dots" id="revDots" aria-label="Страницы отзывов"></div><button class="rev-btn" id="revNext" type="button" aria-label="Следующие отзывы">&#8250;</button></div>
-      <div class="center-cta"><button type="button" class="btn sales-closed" disabled>Продажи закрыты</button></div>
+      <div class="center-cta"><a href="#pricing" class="btn">Выбрать тариф</a></div>
     </div></section>
 
     <section class="faq" id="faq"><div class="container">
@@ -269,7 +292,7 @@
          <a href="https://t.me/zabota_veramlgn" class="btn support" target="_blank" rel="noopener noreferrer">Зайти в службу заботы →</a>
         <p><strong>Клуб — это способ сделать ваш быт и готовку проще.</strong></p>
         <p style="font-style:normal">Это база, из которой вы создадите свой «островок безопасности». Берите готовые рецепты, меняйте их под себя и экспериментируйте с подачей — так, как нравится именно вам!</p>
-        <button type="button" class="btn sales-closed" disabled>Продажи закрыты</button>
+        <a href="#pricing" class="btn">Выбрать тариф</a>
       </div>
     </div></section>
   </main>
@@ -351,8 +374,6 @@
   </script>
   <script>
     (() => {
-      // Sales closure: do not attach payment handlers or load payment providers.
-      return;
       const status = document.getElementById('checkoutStatus');
       const emailInput = document.getElementById('checkoutEmail');
       const nameInput = document.getElementById('checkoutName');
@@ -764,7 +785,64 @@
     })();
   </script>
   <script>
-    
+    (() => {
+      const panel = document.getElementById('salesWindow');
+      const countdown = document.getElementById('salesWindowCountdown');
+      const heading = document.getElementById('salesWindowHeading');
+      const note = document.getElementById('salesWindowNote');
+      const buttons = [...document.querySelectorAll('.checkout-button')];
+      const openAt = Date.parse(panel.dataset.opensAt);
+      const closeAt = Date.parse(panel.dataset.closesAt);
+      let timer;
+      const setClosed = (title, message) => {
+        panel.dataset.state = 'closed';
+        heading.textContent = title;
+        note.textContent = message;
+        countdown.hidden = true;
+        buttons.forEach(button => {
+          button.disabled = true;
+          button.textContent = title === 'Продажи временно недоступны' ? 'Оплата недоступна' : 'Продажи закрыты';
+        });
+      };
+      function refreshSalesWindow() {
+        window.clearTimeout(timer);
+        const now = Date.now();
+        if (!Number.isFinite(openAt) || !Number.isFinite(closeAt) || openAt >= closeAt) {
+          setClosed('Продажи временно недоступны', 'Не удалось проверить расписание продаж.');
+          return;
+        }
+        const isOpen = now >= openAt && now < closeAt;
+        const isBefore = now < openAt;
+        if (!isBefore && !isOpen) {
+          setClosed('Продажи завершены', 'Приём новых оплат завершён.');
+          return;
+        }
+        panel.dataset.state = isOpen ? 'open' : 'before';
+        heading.textContent = isOpen ? 'До закрытия продаж' : 'До открытия продаж';
+        note.textContent = isOpen
+          ? 'Продажи открыты до 12 декабря в 21:00 по Москве.'
+          : 'Оплата станет доступна 10 декабря в 12:00 по Москве.';
+        countdown.hidden = false;
+        buttons.forEach(button => {
+          button.disabled = !isOpen;
+          button.textContent = isOpen ? 'Вступить в клуб →' : 'Откроются 10 декабря';
+        });
+        const total = Math.max(0, Math.ceil(((isOpen ? closeAt : openAt) - now) / 1000));
+        const values = {
+          days: Math.floor(total / 86400),
+          hours: Math.floor(total / 3600) % 24,
+          minutes: Math.floor(total / 60) % 60,
+          seconds: total % 60
+        };
+        Object.entries(values).forEach(([unit, value]) => {
+          panel.querySelector('[data-sale-count="' + unit + '"]').textContent = String(value).padStart(2, '0');
+        });
+        timer = window.setTimeout(refreshSalesWindow, 1000);
+      }
+      document.addEventListener('visibilitychange', refreshSalesWindow);
+      window.addEventListener('pageshow', refreshSalesWindow);
+      refreshSalesWindow();
+    })();
   </script>
 </body>
 </html>
