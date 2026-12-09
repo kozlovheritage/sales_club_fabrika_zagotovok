@@ -595,8 +595,11 @@
               ? ' (персональная скидка ' + money(quote.repeatBuyerDiscountRub) + ')'
               : quote.availableRepeatBuyerDiscountRub
                 ? ' (промокод; скидка по истории ' + money(quote.availableRepeatBuyerDiscountRub) + ' не суммируется)'
-                : quote.discountRub ? ' (скидка ' + money(quote.discountRub) + ')' : '');
-          quoteNode.style.color = '';
+                : quote.discountRub ? ' (скидка ' + money(quote.discountRub) + ')' : '') +
+            (quote.repeatBuyerHistoryStatus === 'unavailable'
+              ? ' — историю покупок проверить не удалось; персональная скидка не применена, оплату можно продолжить по этой цене.'
+              : '');
+          quoteNode.style.color = quote.repeatBuyerHistoryStatus === 'unavailable' ? '#8a5d12' : '';
           return true;
         }
         try {
@@ -635,7 +638,11 @@
             }, 10000);
             if (version !== quoteRequestVersion || overlay.hidden) return;
             if (!response.ok) throw new Error(data.message || 'Не удалось проверить цену.');
-            if (!Number.isSafeInteger(data.priceRub) || !Number.isSafeInteger(data.discountRub) ||
+            if ((data.quoteToken !== undefined &&
+                  (typeof data.quoteToken !== 'string' || !data.quoteToken || data.quoteToken.length > 4096)) ||
+                (data.repeatBuyerHistoryStatus !== undefined &&
+                  !['checked', 'unavailable', 'disabled'].includes(data.repeatBuyerHistoryStatus)) ||
+                !Number.isSafeInteger(data.priceRub) || !Number.isSafeInteger(data.discountRub) ||
                 !Number.isSafeInteger(data.repeatBuyerDiscountRub) ||
                 !Number.isSafeInteger(data.availableRepeatBuyerDiscountRub) || !Number.isSafeInteger(data.basePriceRub) ||
                 data.priceRub < 0 || data.discountRub < 0 || data.repeatBuyerDiscountRub < 0 ||
@@ -790,7 +797,8 @@
           const {response, data} = await requestJson(endpoint, {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({tariff, email, ...(buyerName ? {buyerName} : {}), promo, checkoutProtocol: 2,
+            body: JSON.stringify({tariff, email, ...(buyerName ? {buyerName} : {}), promo,
+              quoteToken: quoteState.quote.quoteToken, checkoutProtocol: 2,
               consents: {
                 personalData: consentBoxes[0].checked,
                 marketing: consentBoxes[1].checked,
@@ -801,7 +809,14 @@
           }, 20000);
           if (version !== requestVersion) return;
           checkout = data;
-          if (!response.ok) throw new Error(checkout.message || 'Оплата пока недоступна.');
+          if (!response.ok) {
+            if (response.status === 409 &&
+                ['PRICE_QUOTE_EXPIRED', 'PRICE_QUOTE_REQUIRED'].includes(checkout.code)) {
+              requestPersonalQuote();
+              throw new Error('Проверяем цену ещё раз. После обновления нажмите оплату повторно.');
+            }
+            throw new Error(checkout.message || 'Оплата пока недоступна.');
+          }
           prepared = {checkout, email, fingerprint: preparedFingerprint};
           }
           if (checkout.provider === 'cloudpayments') {
