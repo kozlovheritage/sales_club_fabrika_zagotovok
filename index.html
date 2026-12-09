@@ -307,7 +307,7 @@
         <label class="consent-field">
           <span>Ваш email</span>
           <input id="checkoutEmail" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="example@mail.ru" aria-describedby="checkoutEmailHint">
-          <small id="checkoutEmailHint">После оплаты на этот адрес придёт письмо с доступом.</small>
+          <small id="checkoutEmailHint">Проверим историю покупок по email и покажем персональную скидку, если она доступна. После оплаты на этот адрес придёт письмо с доступом.</small>
         </label>
         <label class="consent-field" id="checkoutNameField">
           <span>Имя и фамилия *</span>
@@ -317,7 +317,7 @@
         <label class="consent-field">
           <span>Промокод (если есть)</span>
           <input id="checkoutPromo" name="promo" type="text" autocomplete="off" maxlength="100" placeholder="Введите промокод" aria-describedby="checkoutPromoHint">
-          <small id="checkoutPromoHint">Промокоды по разным акциям не суммируются.</small>
+          <small id="checkoutPromoHint">Скидка по истории не суммируется с промокодом. Очистите поле, чтобы применить персональную скидку.</small>
         </label>
         <p class="consent-tariff" id="checkoutQuote" role="status" aria-live="polite"></p>
         <div class="consent-check">
@@ -395,6 +395,9 @@
       let requestVersion = 0;
       let consentDocuments = null;
       let prepared = null;
+      let quoteState = {key: null, status: 'idle', quote: null, message: ''};
+      let quoteRequestVersion = 0;
+      let quoteRequestTimer = null;
       let widgetLoading = null;
       let widgetWindow = null;
       let widgetRecoveryTimer = null;
@@ -496,6 +499,7 @@
         ? 'https://club-fabrika-zagotovok-git-auth-prodamus-kozlovheritage.onreza.app'
         : 'https://platform-clubfabrika3.ru');
       const endpoint = clubBase + '/api/checkout/session';
+      const quoteEndpoint = clubBase + '/api/checkout/quote';
       const documentLinks = {
         personalData: document.querySelector('label[for="consentPd"] a'),
         policy: document.querySelectorAll('label[for="consentPd"] a')[1],
@@ -562,8 +566,39 @@
         return {price, base: prices[tariff]};
       };
       const money = rub => new Intl.NumberFormat('ru-RU').format(rub) + ' ₽';
+      const quoteKey = () => JSON.stringify({
+        tariff: activeTariff,
+        email: emailInput.value.trim().toLowerCase(),
+        promo: promoInput.value.trim()
+      });
+      const validEmail = () => emailInput.checkValidity() &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim()) &&
+        emailInput.value.trim().length <= 254;
       const showQuote = () => {
         if (!activeTariff) return false;
+        const key = quoteKey();
+        if (validEmail()) {
+          if (quoteState.key !== key || quoteState.status === 'waiting') {
+            quoteNode.textContent = 'Проверяем цену по email…';
+            quoteNode.style.color = '';
+            return false;
+          }
+          if (quoteState.status === 'error') {
+            quoteNode.textContent = quoteState.message;
+            quoteNode.style.color = '#a3273b';
+            return false;
+          }
+          if (quoteState.status !== 'ready' || !quoteState.quote) return false;
+          const quote = quoteState.quote;
+          quoteNode.textContent = 'К оплате: ' + money(quote.priceRub) +
+            (quote.repeatBuyerDiscountRub
+              ? ' (персональная скидка ' + money(quote.repeatBuyerDiscountRub) + ')'
+              : quote.availableRepeatBuyerDiscountRub
+                ? ' (промокод; скидка по истории ' + money(quote.availableRepeatBuyerDiscountRub) + ' не суммируется)'
+                : quote.discountRub ? ' (скидка ' + money(quote.discountRub) + ')' : '');
+          quoteNode.style.color = '';
+          return true;
+        }
         try {
           const quote = quotePrice(activeTariff, promoInput.value);
           quoteNode.textContent = 'К оплате: ' + money(quote.price) +
@@ -576,8 +611,60 @@
           return false;
         }
       };
+      const requestPersonalQuote = () => {
+        window.clearTimeout(quoteRequestTimer);
+        const version = ++quoteRequestVersion;
+        const email = emailInput.value.trim().toLowerCase();
+        const promo = promoInput.value.trim();
+        const key = quoteKey();
+        if (!activeTariff || !validEmail()) {
+          quoteState = {key: null, status: 'idle', quote: null, message: ''};
+          showQuote();
+          updatePayButton();
+          return;
+        }
+        quoteState = {key, status: 'waiting', quote: null, message: ''};
+        showQuote();
+        updatePayButton();
+        quoteRequestTimer = window.setTimeout(async () => {
+          try {
+            const {response, data} = await requestJson(quoteEndpoint, {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({tariff: activeTariff, email, promo})
+            }, 10000);
+            if (version !== quoteRequestVersion || overlay.hidden) return;
+            if (!response.ok) throw new Error(data.message || 'Не удалось проверить цену.');
+            if (!Number.isSafeInteger(data.priceRub) || !Number.isSafeInteger(data.discountRub) ||
+                !Number.isSafeInteger(data.repeatBuyerDiscountRub) ||
+                !Number.isSafeInteger(data.availableRepeatBuyerDiscountRub) || !Number.isSafeInteger(data.basePriceRub) ||
+                data.priceRub < 0 || data.discountRub < 0 || data.repeatBuyerDiscountRub < 0 ||
+                data.availableRepeatBuyerDiscountRub < 0 ||
+                data.repeatBuyerDiscountRub > data.discountRub ||
+                data.repeatBuyerDiscountRub > data.availableRepeatBuyerDiscountRub ||
+                (data.repeatBuyerDiscountRub !== 0 &&
+                  data.repeatBuyerDiscountRub !== data.availableRepeatBuyerDiscountRub) ||
+                data.availableRepeatBuyerDiscountRub > data.basePriceRub ||
+                data.priceRub + data.discountRub !== data.basePriceRub ||
+                data.basePriceRub !== prices[activeTariff]) {
+              throw new Error('Сервер вернул некорректную цену. Обновите страницу и попробуйте снова.');
+            }
+            quoteState = {key, status: 'ready', quote: data, message: ''};
+          } catch (error) {
+            if (version !== quoteRequestVersion || overlay.hidden) return;
+            quoteState = {
+              key,
+              status: 'error',
+              quote: null,
+              message: error.message || 'Не удалось проверить цену. Попробуйте снова.'
+            };
+          }
+          showQuote();
+          updatePayButton();
+        }, 300);
+      };
       const validName = () => /^[\p{L}][\p{L}\p{M}'’\-]*(?: [\p{L}][\p{L}\p{M}'’\-]*)+$/u.test(nameInput.value.trim().replace(/\s+/gu, ' '));
-      const canPay = () => Boolean(activeTariff && consentDocuments && showQuote() && emailInput.value.trim() && emailInput.checkValidity() &&
+      const canPay = () => Boolean(activeTariff && consentDocuments && showQuote() && emailInput.value.trim() && validEmail() &&
         (activeTariff !== 'premium' || nameInput.checkValidity()) && consentBoxes.every(box => box.checked));
       const fingerprint = () => JSON.stringify({
         tariff: activeTariff, email: emailInput.value.trim().toLowerCase(),
@@ -600,11 +687,14 @@
       const closeModal = () => {
         if (overlay.hidden) return;
         requestVersion++;
+        quoteRequestVersion++;
+        window.clearTimeout(quoteRequestTimer);
         overlay.hidden = true;
         document.body.classList.remove('checkout-locked');
         activeTariff = null;
         consentDocuments = null;
         prepared = null;
+        quoteState = {key: null, status: 'idle', quote: null, message: ''};
         retryDocuments.hidden = true;
         returnFromWidget();
         status.textContent = '';
@@ -626,6 +716,7 @@
         nameInput.value = '';
         promoInput.value = '';
         prepared = null;
+        quoteState = {key: null, status: 'idle', quote: null, message: ''};
         directButton.hidden = true;
         consentBoxes.forEach(box => { box.checked = false; });
         consentBoxes.forEach(box => { box.disabled = true; });
@@ -653,9 +744,9 @@
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
       });
-      emailInput.addEventListener('input', updatePayButton);
+      emailInput.addEventListener('input', requestPersonalQuote);
       nameInput.addEventListener('input', updatePayButton);
-      promoInput.addEventListener('input', updatePayButton);
+      promoInput.addEventListener('input', requestPersonalQuote);
       consentBoxes.forEach(box => box.addEventListener('change', updatePayButton));
       retryDocuments.addEventListener('click', () => {
         if (submitting) return;
