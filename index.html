@@ -642,6 +642,8 @@
                 data.availableRepeatBuyerDiscountRub < 0 ||
                 data.repeatBuyerDiscountRub > data.discountRub ||
                 data.repeatBuyerDiscountRub > data.availableRepeatBuyerDiscountRub ||
+                (data.repeatBuyerDiscountRub !== 0 &&
+                  data.repeatBuyerDiscountRub !== data.availableRepeatBuyerDiscountRub) ||
                 data.availableRepeatBuyerDiscountRub > data.basePriceRub ||
                 data.priceRub + data.discountRub !== data.basePriceRub ||
                 data.basePriceRub !== prices[activeTariff]) {
