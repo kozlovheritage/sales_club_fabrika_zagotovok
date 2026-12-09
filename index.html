@@ -317,7 +317,7 @@
         <label class="consent-field">
           <span>Промокод (если есть)</span>
           <input id="checkoutPromo" name="promo" type="text" autocomplete="off" maxlength="100" placeholder="Введите промокод" aria-describedby="checkoutPromoHint">
-          <small id="checkoutPromoHint">Скидка по истории покупок и промокоды не суммируются.</small>
+          <small id="checkoutPromoHint">Скидка по истории не суммируется с промокодом. Очистите поле, чтобы применить персональную скидку.</small>
         </label>
         <p class="consent-tariff" id="checkoutQuote" role="status" aria-live="polite"></p>
         <div class="consent-check">
@@ -593,7 +593,9 @@
           quoteNode.textContent = 'К оплате: ' + money(quote.priceRub) +
             (quote.repeatBuyerDiscountRub
               ? ' (персональная скидка ' + money(quote.repeatBuyerDiscountRub) + ')'
-              : quote.discountRub ? ' (скидка ' + money(quote.discountRub) + ')' : '');
+              : quote.availableRepeatBuyerDiscountRub
+                ? ' (промокод; скидка по истории ' + money(quote.availableRepeatBuyerDiscountRub) + ' не суммируется)'
+                : quote.discountRub ? ' (скидка ' + money(quote.discountRub) + ')' : '');
           quoteNode.style.color = '';
           return true;
         }
@@ -634,9 +636,13 @@
             if (version !== quoteRequestVersion || overlay.hidden) return;
             if (!response.ok) throw new Error(data.message || 'Не удалось проверить цену.');
             if (!Number.isSafeInteger(data.priceRub) || !Number.isSafeInteger(data.discountRub) ||
-                !Number.isSafeInteger(data.repeatBuyerDiscountRub) || !Number.isSafeInteger(data.basePriceRub) ||
+                !Number.isSafeInteger(data.repeatBuyerDiscountRub) ||
+                !Number.isSafeInteger(data.availableRepeatBuyerDiscountRub) || !Number.isSafeInteger(data.basePriceRub) ||
                 data.priceRub < 0 || data.discountRub < 0 || data.repeatBuyerDiscountRub < 0 ||
+                data.availableRepeatBuyerDiscountRub < 0 ||
                 data.repeatBuyerDiscountRub > data.discountRub ||
+                data.repeatBuyerDiscountRub > data.availableRepeatBuyerDiscountRub ||
+                data.availableRepeatBuyerDiscountRub > data.basePriceRub ||
                 data.priceRub + data.discountRub !== data.basePriceRub ||
                 data.basePriceRub !== prices[activeTariff]) {
               throw new Error('Сервер вернул некорректную цену. Обновите страницу и попробуйте снова.');
