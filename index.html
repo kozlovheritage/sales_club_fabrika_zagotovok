@@ -102,10 +102,10 @@
       <div class="container">
         <div class="hero-inner">
         <div class="hero-content">
-          <aside class="sale-window reveal" id="salesWindow" data-opens-at="2026-12-10T12:00:00+03:00" data-closes-at="2026-12-12T21:00:00+03:00" aria-labelledby="salesWindowHeading">
-            <span class="sale-window-label">Всего два дня продаж</span>
+          <aside class="sale-window reveal" id="salesWindow" data-opens-at="2026-12-10T12:00:00+03:00" aria-labelledby="salesWindowHeading">
+            <span class="sale-window-label">Старт продаж</span>
             <strong class="sale-window-title" id="salesWindowHeading">До открытия продаж</strong>
-            <p class="sale-window-dates"><time datetime="2026-12-10T12:00:00+03:00">10 декабря, 12:00</time> — <time datetime="2026-12-12T21:00:00+03:00">12 декабря, 21:00</time> МСК</p>
+            <p class="sale-window-dates"><time datetime="2026-12-10T12:00:00+03:00">10 декабря, 12:00</time> МСК</p>
             <div class="sale-window-countdown" id="salesWindowCountdown" role="timer" aria-live="off" aria-label="Осталось времени">
               <div class="sale-window-unit"><b data-sale-count="days">00</b><span data-sale-label="days">дней</span></div>
               <div class="sale-window-unit"><b data-sale-count="hours">00</b><span data-sale-label="hours">часов</span></div>
@@ -898,7 +898,6 @@
       const note = document.getElementById('salesWindowNote');
       const buttons = [...document.querySelectorAll('.checkout-button')];
       const openAt = Date.parse(panel.dataset.opensAt);
-      const closeAt = Date.parse(panel.dataset.closesAt);
       let timer;
       const setClosed = (title, message) => {
         panel.dataset.state = 'closed';
@@ -913,28 +912,32 @@
       function refreshSalesWindow() {
         window.clearTimeout(timer);
         const now = Date.now();
-        if (!Number.isFinite(openAt) || !Number.isFinite(closeAt) || openAt >= closeAt) {
+        if (!Number.isFinite(openAt)) {
           setClosed('Продажи временно недоступны', 'Не удалось проверить расписание продаж.');
           return;
         }
-        const isOpen = now >= openAt && now < closeAt;
         const isBefore = now < openAt;
-        if (!isBefore && !isOpen) {
-          setClosed('Продажи завершены', 'Приём новых оплат завершён.');
+        if (!isBefore) {
+          panel.dataset.state = 'open';
+          heading.textContent = 'Продажи открыты';
+          note.textContent = 'Приём заказов открыт. О завершении продаж сообщим отдельно.';
+          countdown.hidden = true;
+          buttons.forEach(button => {
+            button.disabled = false;
+            button.textContent = 'Вступить в клуб →';
+          });
           return;
         }
-        panel.dataset.state = isOpen ? 'open' : 'before';
-        heading.textContent = isOpen ? 'До закрытия продаж' : 'До открытия продаж';
-        countdown.setAttribute('aria-label', isOpen ? 'Осталось до закрытия продаж' : 'Осталось до открытия продаж');
-        note.textContent = isOpen
-          ? 'Продажи открыты до 12 декабря в 21:00 по Москве.'
-          : 'Оплата станет доступна 10 декабря в 12:00 по Москве.';
+        panel.dataset.state = 'before';
+        heading.textContent = 'До открытия продаж';
+        countdown.setAttribute('aria-label', 'Осталось до открытия продаж');
+        note.textContent = 'Оплата станет доступна 10 декабря в 12:00 по Москве.';
         countdown.hidden = false;
         buttons.forEach(button => {
-          button.disabled = !isOpen;
-          button.textContent = isOpen ? 'Вступить в клуб →' : 'Откроются 10 декабря';
+          button.disabled = true;
+          button.textContent = 'Откроются 10 декабря';
         });
-        const total = Math.max(0, Math.ceil(((isOpen ? closeAt : openAt) - now) / 1000));
+        const total = Math.max(0, Math.ceil((openAt - now) / 1000));
         const values = {
           days: [Math.floor(total / 86400), ['день','дня','дней']],
           hours: [Math.floor(total / 3600) % 24, ['час','часа','часов']],
