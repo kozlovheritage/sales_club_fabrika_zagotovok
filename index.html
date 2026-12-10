@@ -569,6 +569,7 @@
       const quoteKey = () => JSON.stringify({
         tariff: activeTariff,
         email: emailInput.value.trim().toLowerCase(),
+        buyerName: activeTariff === 'premium' ? nameInput.value.trim().replace(/\s+/gu, ' ') : '',
         promo: promoInput.value.trim()
       });
       const validEmail = () => emailInput.checkValidity() &&
@@ -591,15 +592,22 @@
           if (quoteState.status !== 'ready' || !quoteState.quote) return false;
           const quote = quoteState.quote;
           quoteNode.textContent = 'К оплате: ' + money(quote.priceRub) +
-            (quote.repeatBuyerDiscountRub
+            (quote.discountSource === 'wheel' && quote.wheelCouponDiscountRub
+              ? ' (скидка за выигрыш ' + money(quote.wheelCouponDiscountRub) + ')'
+              : quote.repeatBuyerDiscountRub
               ? ' (персональная скидка ' + money(quote.repeatBuyerDiscountRub) + ')'
               : quote.availableRepeatBuyerDiscountRub
                 ? ' (промокод; скидка по истории ' + money(quote.availableRepeatBuyerDiscountRub) + ' не суммируется)'
                 : quote.discountRub ? ' (скидка ' + money(quote.discountRub) + ')' : '') +
             (quote.repeatBuyerHistoryStatus === 'unavailable'
               ? ' — историю покупок проверить не удалось; персональная скидка не применена, оплату можно продолжить по этой цене.'
+              : quote.wheelCouponHistoryStatus === 'unavailable'
+                ? ' — призовую скидку по email проверить не удалось; оплату можно продолжить по этой цене.'
+                : quote.fallback
+                  ? ' — персональные скидки временно недоступны; оплату можно продолжить по этой цене.'
               : '');
-          quoteNode.style.color = quote.repeatBuyerHistoryStatus === 'unavailable' ? '#8a5d12' : '';
+          quoteNode.style.color = quote.repeatBuyerHistoryStatus === 'unavailable' ||
+            quote.wheelCouponHistoryStatus === 'unavailable' || quote.fallback ? '#8a5d12' : '';
           return true;
         }
         try {
@@ -619,6 +627,8 @@
         const version = ++quoteRequestVersion;
         const email = emailInput.value.trim().toLowerCase();
         const promo = promoInput.value.trim();
+        const buyerName = activeTariff === 'premium' && validName()
+          ? nameInput.value.trim().replace(/\s+/gu, ' ') : undefined;
         const key = quoteKey();
         if (!activeTariff || !validEmail()) {
           quoteState = {key: null, status: 'idle', quote: null, message: ''};
@@ -634,17 +644,33 @@
             const {response, data} = await requestJson(quoteEndpoint, {
               method: 'POST',
               headers: {'Content-Type': 'application/json'},
-              body: JSON.stringify({tariff: activeTariff, email, promo})
+              body: JSON.stringify({tariff: activeTariff, email, promo,
+                ...(buyerName ? {buyerName} : {})})
             }, 10000);
             if (version !== quoteRequestVersion || overlay.hidden) return;
-            if (!response.ok) throw new Error(data.message || 'Не удалось проверить цену.');
-            if ((data.quoteToken !== undefined &&
-                  (typeof data.quoteToken !== 'string' || !data.quoteToken || data.quoteToken.length > 4096)) ||
-                (data.repeatBuyerHistoryStatus !== undefined &&
+            if (!response.ok) {
+              const responseError = new Error(data.message || 'Не удалось проверить цену.');
+              responseError.allowPriceFallback = response.status === 429 || response.status >= 500;
+              throw responseError;
+            }
+            if (typeof data.quoteToken !== 'string' || !data.quoteToken || data.quoteToken.length > 4096) {
+              const unsignedQuoteError = new Error('Персональную цену проверить не удалось.');
+              unsignedQuoteError.allowPriceFallback = true;
+              throw unsignedQuoteError;
+            }
+            if ((data.repeatBuyerHistoryStatus !== undefined &&
                   !['checked', 'unavailable', 'disabled'].includes(data.repeatBuyerHistoryStatus)) ||
+                (data.wheelCouponHistoryStatus !== undefined &&
+                  !['checked', 'unavailable', 'disabled'].includes(data.wheelCouponHistoryStatus)) ||
+                (data.discountSource !== undefined &&
+                  !['none', 'promo', 'history', 'wheel'].includes(data.discountSource)) ||
                 !Number.isSafeInteger(data.priceRub) || !Number.isSafeInteger(data.discountRub) ||
                 !Number.isSafeInteger(data.repeatBuyerDiscountRub) ||
                 !Number.isSafeInteger(data.availableRepeatBuyerDiscountRub) || !Number.isSafeInteger(data.basePriceRub) ||
+                (data.wheelCouponDiscountRub !== undefined &&
+                  (!Number.isSafeInteger(data.wheelCouponDiscountRub) || data.wheelCouponDiscountRub < 0 || data.wheelCouponDiscountRub > 4490)) ||
+                (data.wheelCouponCount !== undefined &&
+                  (!Number.isSafeInteger(data.wheelCouponCount) || data.wheelCouponCount < 0 || data.wheelCouponCount > 2)) ||
                 data.priceRub < 0 || data.discountRub < 0 || data.repeatBuyerDiscountRub < 0 ||
                 data.availableRepeatBuyerDiscountRub < 0 ||
                 data.repeatBuyerDiscountRub > data.discountRub ||
@@ -654,17 +680,53 @@
                 data.availableRepeatBuyerDiscountRub > data.basePriceRub ||
                 data.priceRub + data.discountRub !== data.basePriceRub ||
                 data.basePriceRub !== prices[activeTariff]) {
-              throw new Error('Сервер вернул некорректную цену. Обновите страницу и попробуйте снова.');
+              const invalidQuoteError = new Error('Сервер вернул некорректную цену. Обновите страницу и попробуйте снова.');
+              invalidQuoteError.allowPriceFallback = false;
+              throw invalidQuoteError;
             }
             quoteState = {key, status: 'ready', quote: data, message: ''};
           } catch (error) {
             if (version !== quoteRequestVersion || overlay.hidden) return;
-            quoteState = {
-              key,
-              status: 'error',
-              quote: null,
-              message: error.message || 'Не удалось проверить цену. Попробуйте снова.'
-            };
+            if (error.allowPriceFallback === false) {
+              quoteState = {
+                key,
+                status: 'error',
+                quote: null,
+                message: error.message || 'Не удалось проверить цену.'
+              };
+              showQuote();
+              updatePayButton();
+              return;
+            }
+            try {
+              const fallback = quotePrice(activeTariff, promo);
+              quoteState = {
+                key,
+                status: 'ready',
+                quote: {
+                  basePriceRub: fallback.base,
+                  priceRub: fallback.price,
+                  discountRub: fallback.base - fallback.price,
+                  repeatBuyerDiscountRub: 0,
+                  availableRepeatBuyerDiscountRub: 0,
+                  wheelCouponDiscountRub: 0,
+                  wheelCouponCount: 0,
+                  discountSource: 'none',
+                  repeatBuyerHistoryStatus: 'unavailable',
+                  wheelCouponHistoryStatus: 'unavailable',
+                  quoteToken: null,
+                  fallback: true
+                },
+                message: error.message || 'Персональную скидку сейчас проверить не удалось.'
+              };
+            } catch (promoError) {
+              quoteState = {
+                key,
+                status: 'error',
+                quote: null,
+                message: promoError.message || error.message || 'Не удалось проверить цену.'
+              };
+            }
           }
           showQuote();
           updatePayButton();
@@ -752,7 +814,7 @@
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
       });
       emailInput.addEventListener('input', requestPersonalQuote);
-      nameInput.addEventListener('input', updatePayButton);
+      nameInput.addEventListener('input', requestPersonalQuote);
       promoInput.addEventListener('input', requestPersonalQuote);
       consentBoxes.forEach(box => box.addEventListener('change', updatePayButton));
       retryDocuments.addEventListener('click', () => {
@@ -798,7 +860,8 @@
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({tariff, email, ...(buyerName ? {buyerName} : {}), promo,
-              quoteToken: quoteState.quote.quoteToken, checkoutProtocol: 2,
+              ...(quoteState.quote.quoteToken ? {quoteToken: quoteState.quote.quoteToken} : {}),
+              checkoutProtocol: 3,
               consents: {
                 personalData: consentBoxes[0].checked,
                 marketing: consentBoxes[1].checked,
