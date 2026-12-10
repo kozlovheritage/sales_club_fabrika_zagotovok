@@ -59,6 +59,8 @@
     .consent-status:empty{display:none}
     #retryCheckoutDocuments[hidden],#directCheckoutPay[hidden]{display:none}
     .consent-help{text-align:center;font-size:.77rem;color:var(--text-light);margin:12px 0 0}
+    .consent-alumni{text-align:center;font-size:.84rem;font-weight:700;color:var(--text);line-height:1.45;margin:12px 0 0}
+    .consent-alumni a{color:var(--pink);text-decoration:underline}
     @media(max-width:500px){.consent-overlay{padding:12px}.consent-dialog{padding:26px 20px;max-height:calc(100dvh - 24px)}.consent-dialog h2{font-size:1.55rem}.consent-check{font-size:.83rem}}
     .pricing-grid{align-items:start}
     .pricing-monthly{margin-top:12px;color:var(--text-mid);font-size:1rem;font-weight:600;line-height:1.5}
@@ -211,6 +213,7 @@
               <li><strong>ДЛЯ ПРАЗДНИКА</strong>23 рецепта + 8 функциональных заготовок. Подборка посуды и декора.</li>
               <li><strong>ЗАРАБОТОК НА ЗАГОТОВКАХ</strong>Как монетизировать хобби: от морозилки до первых продаж.</li>
               <li><strong>ДОСТУП К ПЛАТФОРМЕ С МАТЕРИАЛАМИ</strong>Удобный доступ к материалам клуба.</li>
+              <li><strong>ДОСТУП К МОБИЛЬНОМУ ПРИЛОЖЕНИЮ</strong>Все материалы и рецепты клуба под рукой в телефоне.</li>
               <li><strong>ЧАТ КЛУБА</strong>Закрытое сообщество для общения и обмена опытом.</li>
             </ul>
             </details>
@@ -235,6 +238,7 @@
               <li class="disabled"><strong>ДЛЯ ПРАЗДНИКА</strong>23 праздничных рецепта и 8 заготовок.</li>
               <li class="disabled"><strong>ЗАРАБОТОК НА ЗАГОТОВКАХ</strong>От морозилки до первых продаж.</li>
               <li class="disabled"><strong>ДОСТУП К ПЛАТФОРМЕ И ЧАТУ</strong>Платформа с материалами и поддержка кураторов в чате.</li>
+              <li class="disabled"><strong>ДОСТУП К МОБИЛЬНОМУ ПРИЛОЖЕНИЮ</strong>Все материалы и рецепты клуба под рукой в телефоне.</li>
             </ul>
             </details>
             <button type="button" class="btn btn-ghost checkout-button" data-tariff="basic" aria-label="Оплатить базовый тариф" disabled>Откроются 10 декабря</button>
@@ -337,6 +341,7 @@
         <button type="button" class="btn btn-ghost" id="retryCheckoutDocuments" hidden style="width:100%;margin-top:12px;">Повторить загрузку документов</button>
         <button type="button" class="btn btn-ghost" id="directCheckoutPay" hidden style="width:100%;margin-top:12px;">Открыть страницу оплаты без виджета</button>
         <p class="consent-help">Платёж откроется в защищённой форме платёжного сервиса. Письмо с доступом отправит клуб после подтверждения оплаты.</p>
+        <p class="consent-alumni"><strong>Если вы участник предыдущих потоков, напишите в <a href="https://t.me/zabota_veramlgn" target="_blank" rel="noopener noreferrer">службу заботы</a>, чтобы получить спец условия</strong></p>
       </form>
     </div>
   </div>
