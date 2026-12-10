@@ -591,14 +591,19 @@
           }
           if (quoteState.status !== 'ready' || !quoteState.quote) return false;
           const quote = quoteState.quote;
-          quoteNode.textContent = 'К оплате: ' + money(quote.priceRub) +
-            (quote.discountSource === 'wheel' && quote.wheelCouponDiscountRub
+          const discountLabel = quote.wheelCouponDiscountRub && quote.repeatBuyerDiscountRub
+            ? ' (выигрыш ' + money(quote.wheelCouponDiscountRub) + ' + покупки ' +
+              money(quote.repeatBuyerDiscountRub) + ')'
+            : quote.discountSource === 'wheel' && quote.wheelCouponDiscountRub
               ? ' (скидка за выигрыш ' + money(quote.wheelCouponDiscountRub) + ')'
               : quote.repeatBuyerDiscountRub
-              ? ' (персональная скидка ' + money(quote.repeatBuyerDiscountRub) + ')'
-              : quote.availableRepeatBuyerDiscountRub
-                ? ' (промокод; скидка по истории ' + money(quote.availableRepeatBuyerDiscountRub) + ' не суммируется)'
-                : quote.discountRub ? ' (скидка ' + money(quote.discountRub) + ')' : '') +
+                ? ' (персональная скидка ' + money(quote.repeatBuyerDiscountRub) + ')'
+                : quote.availableRepeatBuyerDiscountRub
+                  ? ' (промокод; скидка по истории ' +
+                    money(quote.availableRepeatBuyerDiscountRub) + ' не суммируется)'
+                  : quote.discountRub ? ' (скидка ' + money(quote.discountRub) + ')' : '';
+          quoteNode.textContent = 'К оплате: ' + money(quote.priceRub) +
+            discountLabel +
             (quote.repeatBuyerHistoryStatus === 'unavailable'
               ? ' — историю покупок проверить не удалось; персональная скидка не применена, оплату можно продолжить по этой цене.'
               : quote.wheelCouponHistoryStatus === 'unavailable'
@@ -663,7 +668,7 @@
                 (data.wheelCouponHistoryStatus !== undefined &&
                   !['checked', 'unavailable', 'disabled'].includes(data.wheelCouponHistoryStatus)) ||
                 (data.discountSource !== undefined &&
-                  !['none', 'promo', 'history', 'wheel'].includes(data.discountSource)) ||
+                  !['none', 'promo', 'history', 'wheel', 'combined'].includes(data.discountSource)) ||
                 !Number.isSafeInteger(data.priceRub) || !Number.isSafeInteger(data.discountRub) ||
                 !Number.isSafeInteger(data.repeatBuyerDiscountRub) ||
                 !Number.isSafeInteger(data.availableRepeatBuyerDiscountRub) || !Number.isSafeInteger(data.basePriceRub) ||
