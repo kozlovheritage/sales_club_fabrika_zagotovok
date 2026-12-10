@@ -555,7 +555,9 @@
         FABRIKA1R: {premium: 3890, basic: 2890},
         FABRIKA1B: {premium: 4500, basic: 3500},
         FABRIKA2PR: {premium: 1690, basic: 1490},
-        FABRIKAB2P: {premium: 2390, basic: 1490}
+        FABRIKAB2P: {premium: 2390, basic: 1490},
+        FABRIKA2PRR: {premium: 2490},
+        B2FABRIKAP: {premium: 3800}
       };
       const quotePrice = (tariff, input) => {
         if (!prices[tariff] || typeof input !== 'string' || input.length > 100) throw new Error('Некорректный промокод');
@@ -564,7 +566,12 @@
         let price = prices[tariff];
         if (codes.length) {
           if (codes.every(code => code === 'SKIDKA1C')) price = collectionPrices[tariff];
-          else if (codes.length === 1 && fixed[codes[0]]) price = fixed[codes[0]][tariff];
+          else if (codes.length === 1 && fixed[codes[0]]) {
+            if (!Number.isSafeInteger(fixed[codes[0]][tariff])) {
+              throw new Error('Этот промокод действует только для расширенного тарифа');
+            }
+            price = fixed[codes[0]][tariff];
+          }
           else throw new Error(codes.some(code => !fixed[code] && code !== 'SKIDKA1C')
             ? 'Промокод не найден' : 'Эти промокоды нельзя суммировать');
         }
