@@ -1024,12 +1024,12 @@
         const isBefore = now < openAt;
         if (!isBefore) {
           panel.dataset.state = 'open';
-          heading.textContent = 'Продажи открыты';
           const countdownUntil = Date.parse(panel.dataset.countdownUntil);
           const hasCountdown = Number.isFinite(countdownUntil);
           countdown.hidden = !hasCountdown;
           countdown.setAttribute('aria-label', 'Таймер до 21:00 по Москве');
           const remaining = hasCountdown ? updateSaleCountdown(countdownUntil, now) : 0;
+          heading.textContent = hasCountdown && remaining > 0 ? 'Продажи открыты до 21:00' : 'Продажи открыты';
           note.hidden = hasCountdown;
           if (!hasCountdown) note.textContent = 'Приём заказов открыт. О завершении продаж сообщим отдельно.';
           buttons.forEach(button => {
