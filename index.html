@@ -984,6 +984,7 @@
       const setClosed = (title, message) => {
         panel.dataset.state = 'closed';
         heading.textContent = title;
+        note.hidden = false;
         note.textContent = message;
         countdown.hidden = true;
         buttons.forEach(button => {
@@ -1029,11 +1030,8 @@
           countdown.hidden = !hasCountdown;
           countdown.setAttribute('aria-label', 'Таймер до 21:00 по Москве');
           const remaining = hasCountdown ? updateSaleCountdown(countdownUntil, now) : 0;
-          note.textContent = !hasCountdown
-            ? 'Приём заказов открыт. О завершении продаж сообщим отдельно.'
-            : remaining > 0
-              ? 'Приём заказов открыт. Таймер — до 21:00 МСК; о завершении продаж сообщим отдельно.'
-              : '21:00 МСК прошло. Продажи открыты; о завершении сообщим отдельно.';
+          note.hidden = hasCountdown;
+          if (!hasCountdown) note.textContent = 'Приём заказов открыт. О завершении продаж сообщим отдельно.';
           buttons.forEach(button => {
             button.disabled = false;
             button.textContent = 'Вступить в клуб →';
@@ -1046,6 +1044,7 @@
         panel.dataset.state = 'before';
         heading.textContent = 'До открытия продаж';
         countdown.setAttribute('aria-label', 'Осталось до открытия продаж');
+        note.hidden = false;
         note.textContent = 'Оплата станет доступна 10 декабря в 12:00 по Москве.';
         countdown.hidden = false;
         buttons.forEach(button => {
