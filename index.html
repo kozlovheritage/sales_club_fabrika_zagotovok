@@ -555,8 +555,10 @@
       const fixed = {
         FRIENDSFABRIKA1: {premium: 6790, basic: 5990},
         FABRIKA2PRR: {premium: 2490},
-        B2FABRIKAP: {premium: 3800}
+        B2FABRIKAP: {premium: 3800},
+        '1FABRIKARP1C': {premium: 5990}
       };
+      const fixedDiscounts = {SBORSKIDKA3X: 1100};
       const quotePrice = (tariff, input) => {
         if (!prices[tariff] || typeof input !== 'string' || input.length > 100) throw new Error('Некорректный промокод');
         const codes = input.trim().toUpperCase().split(/[\s,;]+/u).filter(Boolean);
@@ -570,7 +572,10 @@
             }
             price = fixed[codes[0]][tariff];
           }
-          else throw new Error(codes.some(code => !fixed[code] && code !== 'SKIDKA1C')
+          else if (codes.length === 1 && fixedDiscounts[codes[0]]) {
+            price = Math.max(1, price - fixedDiscounts[codes[0]]);
+          }
+          else throw new Error(codes.some(code => !fixed[code] && !fixedDiscounts[code] && code !== 'SKIDKA1C')
             ? 'Промокод не найден' : 'Эти промокоды нельзя суммировать');
         }
         return {price, base: prices[tariff]};
