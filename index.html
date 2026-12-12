@@ -108,7 +108,7 @@
       <div class="container">
         <div class="hero-inner">
         <div class="hero-content">
-          <aside class="sale-window reveal" id="salesWindow" data-opens-at="2026-12-10T12:00:00+03:00" aria-labelledby="salesWindowHeading">
+          <aside class="sale-window reveal" id="salesWindow" data-opens-at="2026-12-10T12:00:00+03:00" data-countdown-until="2026-12-12T21:00:00+03:00" aria-labelledby="salesWindowHeading">
             <span class="sale-window-label">Старт продаж</span>
             <strong class="sale-window-title" id="salesWindowHeading">До открытия продаж</strong>
             <p class="sale-window-dates"><time datetime="2026-12-10T12:00:00+03:00">10 декабря, 12:00</time> МСК</p>
@@ -991,35 +991,8 @@
           button.textContent = title === 'Продажи временно недоступны' ? 'Оплата недоступна' : 'Продажи закрыты';
         });
       };
-      function refreshSalesWindow() {
-        window.clearTimeout(timer);
-        const now = Date.now();
-        if (!Number.isFinite(openAt)) {
-          setClosed('Продажи временно недоступны', 'Не удалось проверить расписание продаж.');
-          return;
-        }
-        const isBefore = now < openAt;
-        if (!isBefore) {
-          panel.dataset.state = 'open';
-          heading.textContent = 'Продажи открыты';
-          note.textContent = 'Приём заказов открыт. О завершении продаж сообщим отдельно.';
-          countdown.hidden = true;
-          buttons.forEach(button => {
-            button.disabled = false;
-            button.textContent = 'Вступить в клуб →';
-          });
-          return;
-        }
-        panel.dataset.state = 'before';
-        heading.textContent = 'До открытия продаж';
-        countdown.setAttribute('aria-label', 'Осталось до открытия продаж');
-        note.textContent = 'Оплата станет доступна 10 декабря в 12:00 по Москве.';
-        countdown.hidden = false;
-        buttons.forEach(button => {
-          button.disabled = true;
-          button.textContent = 'Откроются 10 декабря';
-        });
-        const total = Math.max(0, Math.ceil((openAt - now) / 1000));
+      function updateSaleCountdown(target, now) {
+        const total = Math.max(0, Math.ceil((target - now) / 1000));
         const values = {
           days: [Math.floor(total / 86400), ['день','дня','дней']],
           hours: [Math.floor(total / 3600) % 24, ['час','часа','часов']],
@@ -1038,6 +1011,48 @@
           panel.querySelector('[data-sale-count="' + unit + '"]').textContent = String(value).padStart(2, '0');
           panel.querySelector('[data-sale-label="' + unit + '"]').textContent = pluralForm(value, forms);
         });
+        return total;
+      }
+      function refreshSalesWindow() {
+        window.clearTimeout(timer);
+        const now = Date.now();
+        if (!Number.isFinite(openAt)) {
+          setClosed('Продажи временно недоступны', 'Не удалось проверить расписание продаж.');
+          return;
+        }
+        const isBefore = now < openAt;
+        if (!isBefore) {
+          panel.dataset.state = 'open';
+          heading.textContent = 'Продажи открыты';
+          const countdownUntil = Date.parse(panel.dataset.countdownUntil);
+          const hasCountdown = Number.isFinite(countdownUntil);
+          countdown.hidden = !hasCountdown;
+          countdown.setAttribute('aria-label', 'Таймер до 21:00 по Москве');
+          const remaining = hasCountdown ? updateSaleCountdown(countdownUntil, now) : 0;
+          note.textContent = !hasCountdown
+            ? 'Приём заказов открыт. О завершении продаж сообщим отдельно.'
+            : remaining > 0
+              ? 'Приём заказов открыт. Таймер — до 21:00 МСК; о завершении продаж сообщим отдельно.'
+              : '21:00 МСК прошло. Продажи открыты; о завершении сообщим отдельно.';
+          buttons.forEach(button => {
+            button.disabled = false;
+            button.textContent = 'Вступить в клуб →';
+          });
+          if (hasCountdown && remaining > 0) {
+            timer = window.setTimeout(refreshSalesWindow, Math.min(1000, remaining * 1000));
+          }
+          return;
+        }
+        panel.dataset.state = 'before';
+        heading.textContent = 'До открытия продаж';
+        countdown.setAttribute('aria-label', 'Осталось до открытия продаж');
+        note.textContent = 'Оплата станет доступна 10 декабря в 12:00 по Москве.';
+        countdown.hidden = false;
+        buttons.forEach(button => {
+          button.disabled = true;
+          button.textContent = 'Откроются 10 декабря';
+        });
+        updateSaleCountdown(openAt, now);
         timer = window.setTimeout(refreshSalesWindow, 1000);
       }
       document.addEventListener('visibilitychange', refreshSalesWindow);
