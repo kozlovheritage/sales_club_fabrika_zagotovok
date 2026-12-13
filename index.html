@@ -220,7 +220,7 @@
               <li><strong>ЧАТ КЛУБА</strong>Закрытое сообщество для общения и обмена опытом.</li>
             </ul>
             </details>
-            <button type="button" class="btn checkout-button" data-tariff="premium" aria-label="Оплатить расширенный тариф" disabled>Откроются 10 декабря</button>
+            <button type="button" class="btn checkout-button" data-tariff="premium" aria-label="Продажи закрыты: расширенный тариф" disabled>Продажи закрыты</button>
           </article>
           <article class="pricing-card reveal reveal-delay-2">
             <div class="pricing-name">Базовый</div><div class="pricing-price">6 990 ₽ <span class="old">8 990 ₽</span></div><div class="pricing-monthly">от 582 ₽/мес</div><span class="price-note">Оплачивайте 1 раз, пользуйтесь материалами всю жизнь!</span><div class="pricing-divider"></div>
@@ -244,7 +244,7 @@
               <li class="disabled"><strong>ДОСТУП К МОБИЛЬНОМУ ПРИЛОЖЕНИЮ</strong>Все материалы и рецепты клуба под рукой в телефоне.</li>
             </ul>
             </details>
-            <button type="button" class="btn btn-ghost checkout-button" data-tariff="basic" aria-label="Оплатить базовый тариф" disabled>Откроются 10 декабря</button>
+            <button type="button" class="btn btn-ghost checkout-button" data-tariff="basic" aria-label="Продажи закрыты: базовый тариф" disabled>Продажи закрыты</button>
           </article>
         </div>
           <div class="pricing-note reveal"><p>После подтверждения оплаты служба заботы клуба отправит письмо: базовому тарифу — доступ в закрытый Telegram-клуб, расширенному — ссылку на платформу, email и пароль. Вопросы — в <a href="https://t.me/zabota_veramlgn" target="_blank" rel="noopener noreferrer">службу заботы</a>.</p></div>
@@ -1033,6 +1033,10 @@
           countdown.hidden = !hasCountdown;
           countdown.setAttribute('aria-label', 'Таймер до 21:00 по Москве');
           const remaining = hasCountdown ? updateSaleCountdown(countdownUntil, now) : 0;
+          if (hasCountdown && remaining <= 0) {
+            setClosed('Продажи закрыты', 'Приём новых заказов завершён.');
+            return;
+          }
           countdown.hidden = !hasCountdown || remaining <= 0;
           heading.textContent = hasCountdown && remaining > 0 ? 'Продажи открыты до 21:00' : 'Продажи открыты';
           note.hidden = hasCountdown;
